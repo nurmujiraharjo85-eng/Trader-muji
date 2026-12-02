@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EMA Cross + Supply Demand + Entry TP1 TP2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #0d1117;
+    color: #e6edf3;
+    padding: 10px;
+    padding-bottom: 32px;
+  }
+  .wrap {
+    max-width: 920px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 10px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .mt8 { margin-top: 8px; }
+  h1 { font-size: 1rem; font-weight: 700; }
+  .muted { font-size: 0.76rem; color: #8b949e; }
+  select, button {
+    font-family: inherit;
+    font-size: 0.78rem;
+    border-radius: 7px;
+    border: 1px solid #30363d;
+    background: #21262d;
+    color: #e6edf3;
+    padding: 7px 10px;
+    cursor: pointer;
+  }
+  .tf.active {
+    background: #1f6feb;
+    border-color: #388bfd;
+    color: #fff;
+    font-weight: 700;
+  }
+  .btn-blue { background: #1f6feb; border-color: #388bfd; color: #fff; font-weight: 700; }
+  .btn-buy { background: #133827; border-color: #2ea043; color: #56d364; font-weight: 700; }
+  .btn-sell { background: #3d171a; border-color: #f85149; color: #ff7b72; font-weight: 700; }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  @media (min-width: 640px) {
+    .grid2 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .box {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 8px;
+  }
+  .lbl { font-size: 0.68rem; color: #8b949e; }
+  .val { font-size: 0.92rem; font-weight: 700; margin-top: 2px; }
+  .up { color: #56d364; }
+  .dn { color: #ff7b72; }
+  .mid { color: #e3b341; }
+
+  .signal-box {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    padding: 10px;
+  }
+  .signal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .badge-buy { background: #133827; color: #56d364; border: 1px solid #2ea043; }
+  .badge-sell { background: #3d171a; color: #ff7b72; border: 1px solid #f85149; }
+  .badge-wait { background: #2d2208; color: #e3b341; border: 1px solid #9e6a03; }
+
+  .tp-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 8px;
+  }
+  @media (min-width: 640px) {
+    .tp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  .tp-cell {
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 7px;
+    padding: 7px 8px;
+  }
+
+  .chart-wrap {
+    width: 100%;
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  #simpleChart {
+    display: block;
+    width: 100%;
+    height: 250px;
+  }
+
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin-top: 6px;
+    max-height: 150px;
+    overflow-y: auto;
+  }
+  .log-item {
+    background: #0d1117;
+    border: 1px solid #30363d;
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 0.74rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.72);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    z-index: 50;
+  }
+  .modal-bg.open { display: flex; }
+  .modal-box {
+    width: 100%;
+    max-width: 380px;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  input {
+    width: 100%;
+    padding: 7px 9px;
+    border-radius: 7px;
+    border: 1px solid #30363d;
+    background: #0d1117;
+    color: #e6edf3;
+    font-size: 0.8rem;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <div>
+        <h1>EMA Cross + Supply Demand + TP1 / TP2</h1>
+        <div class="muted" id="topLine">Siap</div>
+      </div>
+      <button class="btn-blue" id="tgOpen">Telegram</button>
+    </div>
+
+    <div class="row mt8">
+      <select id="pairSel">
+        <option value="XAU/USD">XAU/USD (Gold)</option>
+        <option value="EUR/USD">EUR/USD</option>
+        <option value="GBP/USD">GBP/USD</option>
+        <option value="BTC/USD">BTC/USD</option>
+      </select>
+      <button class="tf" data-tf="1m">1m</button>
+      <button class="tf" data-tf="5m">5m</button>
+      <button class="tf active" data-tf="15m">15m</button>
+      <button class="tf" data-tf="1h">1h</button>
+      <button class="tf" data-tf="4h">4h</button>
+      <button class="tf" data-tf="1D">1D</button>
+    </div>
+
+    <div class="row mt8">
+      <button class="btn-blue" id="autoBtn">Auto: OFF</button>
+      <button id="stepBtn">+1 Bar</button>
+      <button class="btn-buy" id="buyBtn">Signal BUY</button>
+      <button class="btn-sell" id="sellBtn">Signal SELL</button>
+      <button id="resetBtn">Reset</button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="box">
+      <div class="lbl">HARGA TERAKHIR</div>
+      <div class="val" id="priceOut">-</div>
+      <div class="muted" id="spreadOut">-</div>
+    </div>
+    <div class="box">
+      <div class="lbl">EMA CROSS (9 / 21)</div>
+      <div class="val" id="emaOut">-</div>
+      <div class="muted" id="emaSub">-</div>
+    </div>
+    <div class="box">
+      <div class="lbl">SUPPLY / DEMAND</div>
+      <div class="val" id="sdOut">-</div>
+      <div class="muted" id="sdSub">-</div>
+    </div>
+    <div class="box">
+      <div class="lbl">BIAS BUY / SELL</div>
+      <div class="val" id="biasOut">-</div>
+      <div class="muted" id="tgSub">TG: Off</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="signal-box">
+      <div class="signal-head">
+        <div>
+          <span class="badge badge-wait" id="sigBadge">WAIT / PANTAU</span>
+          <span class="muted" id="sigReason" style="margin-left:6px;">Menunggu konfirmasi EMA & Zona S/D</span>
+        </div>
+        <button id="sendNowBtn" style="padding:5px 9px;font-size:0.74rem;">Kirim Signal</button>
+      </div>
+
+      <div class="tp-grid">
+        <div class="tp-cell">
+          <div class="lbl">ENTRY AREA</div>
+          <div class="val" id="entryVal">-</div>
+        </div>
+        <div class="tp-cell">
+          <div class="lbl">TARGET TP1 (1:1)</div>
+          <div class="val up" id="tp1Val">-</div>
+        </div>
+        <div class="tp-cell">
+          <div class="lbl">TARGET TP2 (1:2)</div>
+          <div class="val up" id="tp2Val">-</div>
+        </div>
+        <div class="tp-cell">
+          <div class="lbl">STOP LOSS (SL)</div>
+          <div class="val dn" id="slVal">-</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <span class="muted">Chart sederhana (EMA 9 biru, EMA 21 kuning, garis TP1/TP2/SL)</span>
+      <div class="row" style="margin-top:0;">
+        <button id="zIn" style="padding:4px 8px;">+</button>
+        <button id="zOut" style="padding:4px 8px;">-</button>
+        <button id="zFit" style="padding:4px 8px;">Fit</button>
+      </div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="simpleChart"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <strong style="font-size:0.84rem;">Riwayat Signal Entry & TP</strong>
+      <button id="clearLogs" style="padding:4px 8px;font-size:0.72rem;">Hapus</button>
+    </div>
+    <div class="log-list" id="logList">
+      <div class="log-item"><span class="muted">Belum ada signal tercatat.</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="tgModal">
+  <div class="modal-box">
+    <div class="row" style="justify-content:space-between;">
+      <strong style="font-size:0.86rem;">Pengaturan Telegram</strong>
+      <button id="tgClose" style="padding:3px 8px;">X</button>
+    </div>
+    <input type="password" id="tgTok" placeholder="Bot Token">
+    <input type="text" id="tgCid" placeholder="Chat ID">
+    <div class="row" style="justify-content:flex-end;">
+      <button id="tgTest">Tes</button>
+      <button class="btn-blue" id="tgSave">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CFG = {
+  "XAU/USD": { start: 2645.0, step: 1.4, spread: 1.2, dec: 2, risk: 3.2 },
+  "EUR/USD": { start: 1.0845, step: 0.0008, spread: 0.0002, dec: 5, risk: 0.0018 },
+  "GBP/USD": { start: 1.2710, step: 0.0010, spread: 0.0003, dec: 5, risk: 0.0022 },
+  "BTC/USD": { start: 94200.0, step: 180.0, spread: 12.0, dec: 2, risk: 420.0 }
+};
+const TF_M = { "1m": 0.65, "5m": 1.0, "15m": 1.45, "1h": 2.2, "4h": 3.5, "1D": 5.5 };
+
+const st = {
+  pair: "XAU/USD",
+  tf: "15m",
+  bars: [],
+  ema9: [],
+  ema21: [],
+  vis: 45,
+  offset: 0,
+  timer: null,
+  forced: null,
+  logs: [],
+  tgTok: localStorage.getItem("sd_tg_tok") || "",
+  tgCid: localStorage.getItem("sd_tg_cid") || ""
+};
+
+const fmt = v => Number(v).toFixed(CFG[st.pair].dec);
+
+function makeBars(n = 110) {
+  const c = CFG[st.pair], m = TF_M[st.tf] || 1;
+  let p = c.start;
+  const arr = [];
+  for (let i = 0; i < n; i++) {
+    const o = p;
+    const d = (Math.sin(i * 0.15) * 0.4 + (Math.random() - 0.48)) * c.step * m;
+    const cl = Math.max(c.start * 0.5, o + d);
+    const h = Math.max(o, cl) + Math.random() * c.step * 0.6 * m;
+    const l = Math.min(o, cl) - Math.random() * c.step * 0.6 * m;
+    arr.push({ o, h, l, c: cl });
+    p = cl;
+  }
+  st.bars = arr;
+  calcEma();
+}
+
+function calcEma() {
+  const k9 = 2 / 10, k21 = 2 / 22;
+  let e9 = st.bars[0].c, e21 = st.bars[0].c;
+  st.ema9 = []; st.ema21 = [];
+  for (let i = 0; i < st.bars.length; i++) {
+    const c = st.bars[i].c;
+    e9 = i === 0 ? c : c * k9 + e9 * (1 - k9);
+    e21 = i === 0 ? c : c * k21 + e21 * (1 - k21);
+    st.ema9.push(e9); st.ema21.push(e21);
+  }
+}
+
+function stepBar(forceSide = null) {
+  const c = CFG[st.pair], m = TF_M[st.tf] || 1;
+  const o = st.bars[st.bars.length - 1].c;
+  let d = (Math.random() - 0.49) * c.step * m;
+  if (forceSide === "BUY") d = Math.abs(c.step * m * 1.4);
+  if (forceSide === "SELL") d = -Math.abs(c.step * m * 1.4);
+  const cl = Math.max(c.start * 0.5, o + d);
+  const h = Math.max(o, cl) + Math.random() * c.step * 0.6 * m;
+  const l = Math.min(o, cl) - Math.random() * c.step * 0.6 * m;
+  st.bars.push({ o, h, l, c: cl });
+  if (st.bars.length > 200) st.bars.shift();
+  calcEma();
+  render();
+}
+
+function getSetup() {
+  const n = st.bars.length;
+  const b = st.bars[n - 1];
+  const e9 = st.ema9[n - 1];
+  const e21 = st.ema21[n - 1];
+  const win = st.bars.slice(-20);
+  const dem = Math.min(...win.map(x => x.l));
+  const sup = Math.max(...win.map(x => x.h));
+  const pos = (b.c - dem) / Math.max(sup - dem, 1e-6);
+
+  let buyPct = 50 + (e9 >= e21 ? 15 : -15) + (pos < 0.35 ? 15 : pos > 0.65 ? -15 : 0);
+  if (st.forced === "BUY") buyPct = 80;
+  if (st.forced === "SELL") buyPct = 20;
+  buyPct = Math.max(15, Math.min(85, Math.round(buyPct)));
+  const sellPct = 100 - buyPct;
+
+  const zone = pos <= 0.35 ? "DEMAND ZONE" : pos >= 0.65 ? "SUPPLY ZONE" : "MID ZONE";
+
+  let side = "WAIT";
+  if (st.forced === "BUY" || (e9 > e21 && pos <= 0.55) || buyPct >= 65) side = "BUY";
+  else if (st.forced === "SELL" || (e9 < e21 && pos >= 0.45) || sellPct >= 65) side = "SELL";
+
+  const riskUnit = CFG[st.pair].risk * (TF_M[st.tf] || 1);
+  const entry = b.c;
+  let tp1 = entry, tp2 = entry, sl = entry;
+
+  if (side === "BUY") {
+    tp1 = entry + riskUnit;
+    tp2 = entry + riskUnit * 2;
+    sl = entry - riskUnit * 0.8;
+  } else if (side === "SELL") {
+    tp1 = entry - riskUnit;
+    tp2 = entry - riskUnit * 2;
+    sl = entry + riskUnit * 0.8;
+  }
+
+  return { b, e9, e21, dem, sup, buyPct, sellPct, zone, side, entry, tp1, tp2, sl };
+}
+
+function addLog(text, cls = "mid") {
+  const t = new Date().toLocaleTimeString("id-ID", { hour12: false });
+  st.logs.unshift({ t, text, cls });
+  if (st.logs.length > 25) st.logs.pop();
+  document.getElementById("logList").innerHTML = st.logs.map(x =>
+    `<div class="log-item"><span class="${x.cls}" style="font-weight:600;">${x.text}</span><span class="muted">${x.t}</span></div>`
+  ).join("");
+}
+
+async function sendTg(msg) {
+  if (!st.tgTok || !st.tgCid) {
+    addLog("Isi Token & Chat ID Telegram dulu untuk kirim alert.", "mid");
+    return;
+  }
+  try {
+    const r = await fetch(`https://api.telegram.org/bot${encodeURIComponent(st.tgTok)}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ chat_id: st.tgCid, text: msg })
+    });
+    addLog(r.ok ? "Signal terkirim ke Telegram" : "Gagal kirim ke Telegram", r.ok ? "up" : "dn");
+  } catch {
+    addLog("Gagal terhubung ke Telegram", "dn");
+  }
+}
+
+function pushSignal(side) {
+  st.forced = side;
+  stepBar(side);
+  const s = getSetup();
+  const txt = `${side} ${st.pair} (${st.tf}) | Entry ${fmt(s.entry)} | TP1 ${fmt(s.tp1)} | TP2 ${fmt(s.tp2)} | SL ${fmt(s.sl)}`;
+  addLog(txt, side === "BUY" ? "up" : "dn");
+  sendTg(`${side} SIGNAL | ${st.pair} (${st.tf})
+Zona: ${s.zone}
+Entry: ${fmt(s.entry)}
+TP1: ${fmt(s.tp1)}
+TP2: ${fmt(s.tp2)}
+SL: ${fmt(s.sl)}`);
+}
+
+function render() {
+  const s = getSetup();
+  const c = CFG[st.pair];
+
+  document.getElementById("topLine").textContent =
+    `${st.pair} (${st.tf}) • O:${fmt(s.b.o)} H:${fmt(s.b.h)} L:${fmt(s.b.l)} C:${fmt(s.b.c)}`;
+
+  const pEl = document.getElementById("priceOut");
+  pEl.textContent = fmt(s.b.c);
+  pEl.className = "val " + (s.b.c >= s.b.o ? "up" : "dn");
+  document.getElementById("spreadOut").textContent = `Spread: ${c.spread}`;
+
+  const eEl = document.getElementById("emaOut");
+  eEl.textContent = s.e9 >= s.e21 ? "EMA 9 > EMA 21" : "EMA 9 < EMA 21";
+  eEl.className = "val " + (s.e9 >= s.e21 ? "up" : "dn");
+  document.getElementById("emaSub").textContent = `9:${fmt(s.e9)} / 21:${fmt(s.e21)}`;
+
+  const sdEl = document.getElementById("sdOut");
+  sdEl.textContent = s.zone;
+  sdEl.className = "val " + (s.zone.includes("DEMAND") ? "up" : s.zone.includes("SUPPLY") ? "dn" : "mid");
+  document.getElementById("sdSub").textContent = `Dem:${fmt(s.dem)} Sup:${fmt(s.sup)}`;
+
+  document.getElementById("biasOut").textContent = `B ${s.buyPct}% / S ${s.sellPct}%`;
+  document.getElementById("tgSub").textContent = st.tgTok && st.tgCid ? "TG: Aktif" : "TG: Off";
+
+  const badge = document.getElementById("sigBadge");
+  if (s.side === "BUY") {
+    badge.className = "badge badge-buy";
+    badge.textContent = "ENTRY BUY";
+  } else if (s.side === "SELL") {
+    badge.className = "badge badge-sell";
+    badge.textContent = "ENTRY SELL";
+  } else {
+    badge.className = "badge badge-wait";
+    badge.textContent = "WAIT / PANTAU";
+  }
+
+  document.getElementById("sigReason").textContent =
+    `${s.zone} • ${s.e9 >= s.e21 ? "EMA Bullish" : "EMA Bearish"} • Buy ${s.buyPct}% / Sell ${s.sellPct}%`;
+
+  document.getElementById("entryVal").textContent = s.side === "WAIT" ? "-" : fmt(s.entry);
+  document.getElementById("tp1Val").textContent = s.side === "WAIT" ? "-" : fmt(s.tp1);
+  document.getElementById("tp2Val").textContent = s.side === "WAIT" ? "-" : fmt(s.tp2);
+  document.getElementById("slVal").textContent = s.side === "WAIT" ? "-" : fmt(s.sl);
+
+  drawChart(s);
+}
+
+function drawChart(s) {
+  const cv = document.getElementById("simpleChart");
+  const w = cv.clientWidth || 340;
+  const h = 250;
+  if (cv.width !== w || cv.height !== h) {
+    cv.width = w;
+    cv.height = h;
+  }
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+
+  const total = st.bars.length;
+  const cnt = Math.min(st.vis, total);
+  const maxOff = Math.max(0, total - cnt);
+  st.offset = Math.max(0, Math.min(maxOff, st.offset));
+  const end = total - st.offset;
+  const start = Math.max(0, end - cnt);
+
+  const bs = st.bars.slice(start, end);
+  const e9s = st.ema9.slice(start, end);
+  const e21s = st.ema21.slice(start, end);
+  if (!bs.length) return;
+
+  const padR = 58, padT = 12, padB = 14;
+  const pw = Math.max(30, w - 8 - padR);
+  const ph = h - padT - padB;
+
+  let lo = s.dem, hi = s.sup;
+  if (s.side !== "WAIT") {
+    lo = Math.min(lo, s.tp1, s.tp2, s.sl);
+    hi = Math.max(hi, s.tp1, s.tp2, s.sl);
+  }
+  for (let i = 0; i < bs.length; i++) {
+    lo = Math.min(lo, bs[i].l, e9s[i], e21s[i]);
+    hi = Math.max(hi, bs[i].h, e9s[i], e21s[i]);
+  }
+  const pad = Math.max((hi - lo) * 0.08, 1e-5);
+  lo -= pad; hi += pad;
+
+  const yOf = p => padT + (1 - (p - lo) / (hi - lo)) * ph;
+  const step = pw / bs.length;
+  const cw = Math.max(2, Math.min(11, step * 0.6));
+
+  // Supply & Demand horizontal band
+  ctx.fillStyle = "rgba(46, 160, 67, 0.14)";
+  ctx.fillRect(8, yOf(s.dem + (s.sup - s.dem) * 0.2), pw, Math.max(4, Math.abs(yOf(s.dem) - yOf(s.dem + (s.sup - s.dem) * 0.2))));
+
+  ctx.fillStyle = "rgba(248, 81, 73, 0.14)";
+  ctx.fillRect(8, yOf(s.sup), pw, Math.max(4, Math.abs(yOf(s.sup - (s.sup - s.dem) * 0.2) - yOf(s.sup))));
+
+  // TP1, TP2, SL lines if active
+  const drawLvl = (val, color, tag) => {
+    const y = yOf(val);
+    ctx.strokeStyle = color;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath(); ctx.moveTo(8, y); ctx.lineTo(8 + pw, y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = color;
+    ctx.font = "10px sans-serif";
+    ctx.fillText(tag, 12, y - 3);
+  };
+  if (s.side !== "WAIT") {
+    drawLvl(s.tp1, "#56d364", "TP1");
+    drawLvl(s.tp2, "#3fb950", "TP2");
+    drawLvl(s.sl, "#ff7b72", "SL");
+  }
+
+  // Right price axis
+  ctx.fillStyle = "#8b949e";
+  ctx.font = "10px sans-serif";
+  for (let g = 0; g <= 3; g++) {
+    const r = g / 3;
+    const y = padT + r * ph;
+    ctx.fillText(fmt(hi - r * (hi - lo)), 12 + pw, y + 3);
+  }
+
+  // Simple candles
+  for (let i = 0; i < bs.length; i++) {
+    const x = 8 + (i + 0.5) * step;
+    const col = bs[i].c >= bs[i].o ? "#2ea043" : "#f85149";
+    ctx.strokeStyle = col;
+    ctx.beginPath(); ctx.moveTo(x, yOf(bs[i].h)); ctx.lineTo(x, yOf(bs[i].l)); ctx.stroke();
+    ctx.fillStyle = col;
+    const top = Math.min(yOf(bs[i].o), yOf(bs[i].c));
+    ctx.fillRect(x - cw / 2, top, cw, Math.max(2, Math.abs(yOf(bs[i].c) - yOf(bs[i].o))));
+  }
+
+  // EMA 9 & 21
+  const drawEma = (arr, color) => {
+    ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.beginPath();
+    arr.forEach((v, i) => {
+      const x = 8 + (i + 0.5) * step, y = yOf(v);
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    });
+    ctx.stroke();
+  };
+  drawEma(e9s, "#58a6ff");
+  drawEma(e21s, "#d29922");
+}
+
+function toggleAuto() {
+  const b = document.getElementById("autoBtn");
+  if (st.timer) {
+    clearInterval(st.timer); st.timer = null;
+    b.textContent = "Auto: OFF";
+  } else {
+    b.textContent = "Auto: ON";
+    st.timer = setInterval(() => stepBar(null), 1600);
+  }
+}
+
+function resetView() {
+  if (st.timer) { clearInterval(st.timer); st.timer = null; document.getElementById("autoBtn").textContent = "Auto: OFF"; }
+  st.forced = null; st.vis = 45; st.offset = 0;
+  makeBars(110); render();
+}
+
+document.getElementById("pairSel").onchange = e => { st.pair = e.target.value; resetView(); };
+document.querySelectorAll(".tf").forEach(btn => btn.onclick = () => {
+  document.querySelectorAll(".tf").forEach(x => x.classList.remove("active"));
+  btn.classList.add("active"); st.tf = btn.dataset.tf; resetView();
+});
+document.getElementById("autoBtn").onclick = toggleAuto;
+document.getElementById("stepBtn").onclick = () => { st.forced = null; stepBar(null); };
+document.getElementById("buyBtn").onclick = () => pushSignal("BUY");
+document.getElementById("sellBtn").onclick = () => pushSignal("SELL");
+document.getElementById("resetBtn").onclick = resetView;
+document.getElementById("sendNowBtn").onclick = () => {
+  const s = getSetup();
+  const side = s.side === "WAIT" ? "BUY" : s.side;
+  sendTg(`${side} SIGNAL | ${st.pair} (${st.tf})
+Entry: ${fmt(s.entry)}
+TP1: ${fmt(s.tp1)}
+TP2: ${fmt(s.tp2)}
+SL: ${fmt(s.sl)}`);
+  addLog(`Kirim manual ${side} @ ${fmt(s.entry)}`, "mid");
+};
+document.getElementById("zIn").onclick = () => { st.vis = Math.max(18, st.vis - 8); render(); };
+document.getElementById("zOut").onclick = () => { st.vis = Math.min(110, st.vis + 8); render(); };
+document.getElementById("zFit").onclick = () => { st.vis = 45; st.offset = 0; render(); };
+document.getElementById("clearLogs").onclick = () => { st.logs = []; document.getElementById("logList").innerHTML = ""; };
+
+let dragX = null, dragOff = 0;
+const cv = document.getElementById("simpleChart");
+cv.onpointerdown = e => { dragX = e.clientX; dragOff = st.offset; };
+window.onpointermove = e => { if (dragX !== null) { st.offset = dragOff + Math.round((e.clientX - dragX) / 14); render(); } };
+window.onpointerup = () => { dragX = null; };
+
+const modal = document.getElementById("tgModal");
+document.getElementById("tgOpen").onclick = () => {
+  document.getElementById("tgTok").value = st.tgTok;
+  document.getElementById("tgCid").value = st.tgCid;
+  modal.classList.add("open");
+};
+document.getElementById("tgClose").onclick = () => modal.classList.remove("open");
+document.getElementById("tgSave").onclick = () => {
+  st.tgTok = document.getElementById("tgTok").value.trim();
+  st.tgCid = document.getElementById("tgCid").value.trim();
+  localStorage.setItem("sd_tg_tok", st.tgTok);
+  localStorage.setItem("sd_tg_cid", st.tgCid);
+  modal.classList.remove("open"); render();
+};
+document.getElementById("tgTest").onclick = () => {
+  st.tgTok = document.getElementById("tgTok").value.trim();
+  st.tgCid = document.getElementById("tgCid").value.trim();
+  sendTg(`Tes Signal ${st.pair} (${st.tf})`);
+};
+window.onresize = render;
+
+makeBars(110);
+render();
+</script>
+</body>
+</html>
