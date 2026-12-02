@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EMA Cross + Supply Demand Strength Pro — TradingView Style Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #131722;
+      --bg-panel: #1e222d;
+      --bg-card: #171b26;
+      --bg-input: #131722;
+      --border-subtle: #2a2e39;
+      --border-strong: #363c4e;
+      --text-primary: #d1d4dc;
+      --text-secondary: #868993;
+      --text-muted: #5d606b;
+      --bull: #089981;
+      --bull-soft: rgba(8, 153, 129, 0.16);
+      --bear: #f23645;
+      --bear-soft: rgba(242, 54, 69, 0.16);
+      --accent-blue: #2962ff;
+      --neutral-stop: #5b9cf6;
+      --entry-gray: #9598a1;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 16px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(41, 98, 255, 0.18);
+      color: #6b9eff;
+      border: 1px solid rgba(41, 98, 255, 0.35);
+    }
+
+    .control-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    select, input[type="number"], input[type="text"], input[type="password"] {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.8rem;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    select:hover, input:hover {
+      border-color: var(--border-strong);
+    }
+
+    select:focus, input:focus {
+      border-color: var(--accent-blue);
+    }
+
+    .tf-pills {
+      display: flex;
+      align-items: center;
+      background: var(--bg-app);
+      padding: 2px;
+      border-radius: 6px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tf-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tf-btn:hover {
+      color: var(--text-primary);
+    }
+
+    .tf-btn.active {
+      background: var(--bg-panel);
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #252a37;
+      border-color: var(--border-strong);
+    }
+
+    .btn.primary {
+      background: var(--accent-blue);
+      border-color: var(--accent-blue);
+      color: #fff;
+    }
+
+    .btn.primary:hover {
+      background: #1e53e5;
+    }
+
+    .btn.tg {
+      background: rgba(38, 165, 228, 0.16);
+      border-color: rgba(38, 165, 228, 0.45);
+      color: #54b8eb;
+    }
+
+    .btn.tg:hover {
+      background: #26a5e4;
+      color: #fff;
+    }
+
+    .btn.bull {
+      background: var(--bull-soft);
+      border-color: rgba(8, 153, 129, 0.45);
+      color: #26c2a5;
+    }
+
+    .btn.bull.active, .btn.bull:hover {
+      background: var(--bull);
+      color: #fff;
+    }
+
+    .btn.bear {
+      background: var(--bear-soft);
+      border-color: rgba(242, 54, 69, 0.45);
+      color: #ff6b77;
+    }
+
+    .btn.bear.active, .btn.bear:hover {
+      background: var(--bear);
+      color: #fff;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .dot.live {
+      background: var(--bull);
+      box-shadow: 0 0 8px var(--bull);
+    }
+
+    /* Main Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 380px;
+      gap: 12px;
+      padding: 12px 16px 24px;
+      max-width: 1920px;
+      margin: 0 auto;
+    }
+
+    @media (max-width: 1180px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .right-column {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    /* Chart Container */
+    .chart-card {
+      position: relative;
+      background: var(--bg-app);
+    }
+
+    .chart-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      flex-wrap: wrap;
+    }
+
+    .chart-canvas-wrap {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      user-select: none;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    @media (max-width: 768px) {
+      .chart-canvas-wrap {
+        height: 390px;
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Floating OHLC Legend */
+    .floating-legend {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(19, 23, 34, 0.78);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(42, 46, 57, 0.75);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.74rem;
+      max-width: calc(100% - 170px);
+    }
+
+    .legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .legend-symbol {
+      font-weight: 700;
+      color: #ffffff;
+      font-size: 0.8rem;
+    }
+
+    .legend-item {
+      color: var(--text-secondary);
+    }
+
+    .legend-item span {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Floating Bias Panel (Top Right of Chart) */
+    .bias-floating {
+      position: absolute;
+      top: 10px;
+      right: 76px;
+      z-index: 10;
+      width: 156px;
+      background: rgba(22, 22, 22, 0.92);
+      border: 1px solid #2e2e2e;
+      border-radius: 6px;
+      overflow: hidden;
+      font-size: 0.72rem;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+
+    .bias-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      background: #161616;
+      border-bottom: 1px solid #2e2e2e;
+      color: #dbdbdb;
+      font-weight: 700;
+      font-size: 0.68rem;
+    }
+
+    .bias-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 8px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .bias-row.buy {
+      background: rgba(8, 153, 129, 0.35);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .bias-row.sell {
+      background: rgba(242, 54, 69, 0.35);
+    }
+
+    /* Sub-panels below Chart */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 900px) {
+      .bottom-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+
+    .card-body {
+      padding: 12px 14px;
+    }
+
+    /* Parameters Form */
+    .params-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .checkbox-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-size: 0.76rem;
+    }
+
+    .checkbox-row input[type="checkbox"] {
+      accent-color: var(--accent-blue);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Signal & Zones List */
+    .list-scroll {
+      max-height: 290px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .signal-item {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 9px 11px;
+      font-size: 0.76rem;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .signal-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .badge.buy {
+      background: var(--bull-soft);
+      color: #26c2a5;
+      border: 1px solid rgba(8, 153, 129, 0.4);
+    }
+
+    .badge.sell {
+      background: var(--bear-soft);
+      color: #ff6b77;
+      border: 1px solid rgba(242, 54, 69, 0.4);
+    }
+
+    .badge.supply {
+      background: var(--bear-soft);
+      color: #ff6b77;
+    }
+
+    .badge.demand {
+      background: var(--bull-soft);
+      color: #26c2a5;
+    }
+
+    .levels-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px 8px;
+      font-size: 0.72rem;
+    }
+
+    .levels-grid span {
+      color: var(--text-secondary);
+    }
+
+    .levels-grid strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Calculator */
+    .calc-summary {
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 0.78rem;
+    }
+
+    .calc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .calc-row .label {
+      color: var(--text-secondary);
+    }
+
+    .calc-row .val {
+      font-weight: 700;
+    }
+
+    .text-bull { color: #26c2a5; }
+    .text-bear { color: #ff6b77; }
+
+    .alert-box {
+      margin-top: 10px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 9px 10px;
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      word-break: break-word;
+    }
+
+    .tg-note {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      line-height: 1.4;
+    }
+
+    .tg-status {
+      font-size: 0.72rem;
+      font-weight: 600;
+      margin-top: 8px;
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: #232836;
+      color: #fff;
+      border: 1px solid var(--accent-blue);
+      padding: 9px 14px;
+      border-radius: 7px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand-group">
+      <div class="brand-title">
+        <span>EMA Cross + Supply Demand Strength</span>
+        <span class="brand-badge">PRO TV + TG</span>
+      </div>
+
+      <div class="control-group">
+        <select id="symbolSelect" title="Pilih Instrumen">
+          <option value="XAUUSD" selected>XAU/USD (Gold Spot)</option>
+          <option value="BTCUSD">BTC/USD (Bitcoin)</option>
+          <option value="EURUSD">EUR/USD (Euro Dollar)</option>
+          <option value="GBPUSD">GBP/USD (Pound Dollar)</option>
+          <option value="US30">US30 (Dow Jones)</option>
+        </select>
+
+        <div class="tf-pills" id="timeframePills">
+          <button class="tf-btn" data-tf="1m">1m</button>
+          <button class="tf-btn" data-tf="5m">5m</button>
+          <button class="tf-btn active" data-tf="15m">15m</button>
+          <button class="tf-btn" data-tf="1h">1h</button>
+          <button class="tf-btn" data-tf="4h">4h</button>
+          <button class="tf-btn" data-tf="1D">1D</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-group">
+      <div class="status-pill">
+        <span class="dot" id="streamDot"></span>
+        <span id="streamStatusText">Stream: OFF</span>
+      </div>
+      <button class="btn" id="stepBarBtn" title="Tambah 1 candle baru">+1 Bar</button>
+      <button class="btn primary" id="toggleStreamBtn" title="Mulai/Hentikan simulasi live bar">Auto Stream</button>
+      <button class="btn bull" id="forceBuyBtn" title="Simulasikan sinyal EMA Crossover Buy">Force Buy</button>
+      <button class="btn bear" id="forceSellBtn" title="Simulasikan sinyal EMA Crossunder Sell">Force Sell</button>
+      <button class="btn" id="resetDataBtn" title="Reset data historis chart">Reset</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Left Column: Chart + Parameters + Logs -->
+    <div class="left-column">
+      <section class="card chart-card">
+        <div class="chart-toolbar">
+          <div class="control-group" style="font-size: 0.74rem; color: var(--text-secondary);">
+            <span>Drag untuk geser • Scroll / Pinch untuk zoom • Klik 2x / Fit untuk reset view</span>
+          </div>
+          <div class="control-group">
+            <button class="btn" id="zoomInBtn" title="Perbesar candle">+</button>
+            <button class="btn" id="zoomOutBtn" title="Perkecil candle">-</button>
+            <button class="btn" id="fitViewBtn" title="Kembalikan posisi chart ke candle terbaru">Fit View</button>
+          </div>
+        </div>
+
+        <div class="chart-canvas-wrap" id="chartContainer">
+          <div class="floating-legend" id="floatingLegend">
+            <div class="legend-row">
+              <span class="legend-symbol" id="legendSymbol">XAU/USD · 15m</span>
+              <span class="legend-item">O <span class="mono" id="legO">-</span></span>
+              <span class="legend-item">H <span class="mono" id="legH">-</span></span>
+              <span class="legend-item">L <span class="mono" id="legL">-</span></span>
+              <span class="legend-item">C <span class="mono" id="legC">-</span></span>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item" style="color: #26c2a5;">EMA9 <span class="mono" id="legFast">-</span></span>
+              <span class="legend-item" style="color: #ff6b77;">EMA21 <span class="mono" id="legSlow">-</span></span>
+              <span class="legend-item">ATR <span class="mono" id="legAtr">-</span></span>
+              <span class="legend-item">Vol <span class="mono" id="legVol">-</span></span>
+              <span class="legend-item">VolSMA <span class="mono" id="legVolSma">-</span></span>
+            </div>
+          </div>
+
+          <div class="bias-floating" id="biasPanel">
+            <div class="bias-header">
+              <span>BUY / SELL BIAS</span>
+              <span style="color:#808080;">SCORE</span>
+            </div>
+            <div class="bias-row buy">
+              <span>BUY</span>
+              <span class="mono" id="biasBuyVal">50%</span>
+            </div>
+            <div class="bias-row sell">
+              <span>SELL</span>
+              <span class="mono" id="biasSellVal">50%</span>
+            </div>
+          </div>
+
+          <canvas id="tvChartCanvas"></canvas>
+        </div>
+      </section>
+
+      <div class="bottom-grid">
+        <!-- Strategy Parameters -->
+        <section class="card">
+          <div class="card-header">
+            <span>Parameter Indikator (Pine v6)</span>
+            <button class="btn" id="resetParamsBtn" style="padding: 3px 8px; font-size: 0.72rem;">Default</button>
+          </div>
+          <div class="card-body">
+            <div class="params-grid">
+              <div class="field">
+                <label for="fastLenInput">Fast EMA Length</label>
+                <input type="number" id="fastLenInput" class="mono" value="9" min="1" max="200" />
+              </div>
+              <div class="field">
+                <label for="slowLenInput">Slow EMA Length</label>
+                <input type="number" id="slowLenInput" class="mono" value="21" min="1" max="300" />
+              </div>
+              <div class="field">
+                <label for="atrLenInput">ATR Length</label>
+                <input type="number" id="atrLenInput" class="mono" value="12" min="1" max="100" />
+              </div>
+              <div class="field">
+                <label for="volLenInput">Volume SMA Length</label>
+                <input type="number" id="volLenInput" class="mono" value="88" min="1" max="300" />
+              </div>
+              <div class="field">
+                <label for="atrMultInput">Stop Distance (ATR Mult)</label>
+                <input type="number" id="atrMultInput" class="mono" value="1.0" min="0.1" max="10" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="pivotLenInput">Pivot Strength</label>
+                <input type="number" id="pivotLenInput" class="mono" value="5" min="2" max="20" />
+              </div>
+              <div class="field">
+                <label for="zoneWidthInput">Zone Width (ATR)</label>
+                <input type="number" id="zoneWidthInput" class="mono" value="0.5" min="0.1" max="5" step="0.1" />
+              </div>
+              <div class="field">
+                <label for="maxZonesInput">Zones Per Side</label>
+                <input type="number" id="maxZonesInput" class="mono" value="4" min="1" max="10" />
+              </div>
+              <div class="field" style="grid-column: span 2;">
+                <label for="strongThreshInput">Strong Zone Threshold (%)</label>
+                <input type="number" id="strongThreshInput" class="mono" value="60" min="0" max="100" step="5" />
+              </div>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
+              <label class="checkbox-row">
+                <span>Enable Volume Filter (Vol &gt; SMA)</span>
+                <input type="checkbox" id="useVolFilterChk" checked />
+              </label>
+              <label class="checkbox-row">
+                <span>Show Latest Entry / SL / TP Levels</span>
+                <input type="checkbox" id="showLevelsChk" checked />
+              </label>
+              <label class="checkbox-row">
+                <span>Show Buy / Sell Bias Panel</span>
+                <input type="checkbox" id="showBiasChk" checked />
+              </label>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active Supply & Demand Zones -->
+        <section class="card">
+          <div class="card-header">
+            <span>Zona Supply &amp; Demand Aktif</span>
+            <span class="mono" id="zoneCountBadge" style="font-size:0.72rem; color:var(--text-secondary);">0 Zona</span>
+          </div>
+          <div class="card-body">
+            <div class="list-scroll" id="zonesList"></div>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Right Column: Telegram Bot Connector + Risk Calculator + Signal Log -->
+    <div class="right-column">
+      <!-- Telegram Bot Connector -->
+      <section class="card">
+        <div class="card-header">
+          <span>Telegram Bot Connector</span>
+          <span class="mono" id="tgBadge" style="font-size:0.72rem; color:#54b8eb;">Bot API</span>
+        </div>
+        <div class="card-body">
+          <div class="params-grid">
+            <div class="field" style="grid-column: span 2;">
+              <label for="tgBotTokenInput">Bot Token (@BotFather)</label>
+              <input type="password" id="tgBotTokenInput" class="mono" placeholder="123456789:ABCdefGHIjklMNOpqrsTUVwxyz" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="tgChatIdInput">Chat ID / Channel ID</label>
+              <input type="text" id="tgChatIdInput" class="mono" placeholder="-1001234567890 atau 987654321" />
+            </div>
+            <div class="field">
+              <label for="tgThreadIdInput">Topic / Thread ID (Opsional)</label>
+              <input type="text" id="tgThreadIdInput" class="mono" placeholder="Kosongkan jika bukan forum" />
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:6px; margin-top:10px;">
+            <label class="checkbox-row">
+              <span>Auto-Send saat Sinyal Baru Muncul</span>
+              <input type="checkbox" id="tgAutoSendChk" />
+            </label>
+            <label class="checkbox-row">
+              <span>Simpan Token &amp; Chat ID di Browser (localStorage)</span>
+              <input type="checkbox" id="tgSaveConfigChk" checked />
+            </label>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            <button class="btn tg" id="sendTelegramBtn" style="flex:1;">Kirim Sinyal ke Telegram</button>
+            <button class="btn" id="testTelegramBtn" title="Kirim pesan uji koneksi">Test Bot</button>
+          </div>
+
+          <div class="tg-status" id="tgStatusBox">
+            Status: Belum mengirim pesan. Masukkan Bot Token &amp; Chat ID lalu klik Test Bot atau Kirim Sinyal.
+          </div>
+
+          <div class="tg-note">
+            Catatan: Pengiriman langsung dari browser memakai <code>api.telegram.org</code>. Untuk keamanan token dan webhook TradingView/MT4 tanpa ekspos token di frontend, gunakan relay server/proxy (lihat folder <code>telegram-relay/</code>).
+          </div>
+        </div>
+      </section>
+
+      <!-- Risk & Lot Calculator -->
+      <section class="card">
+        <div class="card-header">
+          <span>Risk &amp; Position Calculator</span>
+          <span class="mono" id="rrBadge" style="font-size:0.72rem; color:#6b9eff;">RR 1:1 / 1:2 / 1:3</span>
+        </div>
+        <div class="card-body">
+          <div class="params-grid">
+            <div class="field">
+              <label for="accountBalanceInput">Saldo Akun ($)</label>
+              <input type="number" id="accountBalanceInput" class="mono" value="10000" min="50" step="100" />
+            </div>
+            <div class="field">
+              <label for="riskPctInput">Risiko per Trade (%)</label>
+              <input type="number" id="riskPctInput" class="mono" value="1.0" min="0.1" max="20" step="0.1" />
+            </div>
+            <div class="field">
+              <label for="entryPriceInput">Harga Entry</label>
+              <input type="number" id="entryPriceInput" class="mono" step="any" />
+            </div>
+            <div class="field">
+              <label for="stopPriceInput">Harga Stop-Loss</label>
+              <input type="number" id="stopPriceInput" class="mono" step="any" />
+            </div>
+          </div>
+
+          <div class="calc-summary">
+            <div class="calc-row">
+              <span class="label">Arah Setup</span>
+              <span class="val mono" id="calcDirection">-</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">Jarak Risiko (SL)</span>
+              <span class="val mono" id="calcRiskDist">-</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">Maks. Rugi ($)</span>
+              <span class="val mono text-bear" id="calcRiskDollar">-</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">Estimasi Lot Size</span>
+              <span class="val mono" style="color:#ffffff; font-size:0.9rem;" id="calcLotSize">-</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">TP1 (RR 1:1)</span>
+              <span class="val mono text-bull" id="calcTp1">-</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">TP2 (RR 1:2)</span>
+              <span class="val mono text-bull" id="calcTp2">-</span>
+            </div>
+            <div class="calc-row">
+              <span class="label">TP3 (RR 1:3)</span>
+              <span class="val mono text-bull" id="calcTp3">-</span>
+            </div>
+          </div>
+
+          <div class="alert-box mono" id="alertMessagePreview">
+            Menunggu sinyal EMA Cross...
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:10px;">
+            <button class="btn primary" id="syncLatestSetupBtn" style="flex:1;">Pakai Setup Terakhir</button>
+            <button class="btn" id="copyAlertBtn" style="flex:1;">Salin Alert</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Signal History Log -->
+      <section class="card" style="flex:1;">
+        <div class="card-header">
+          <span>Riwayat Sinyal Crossover</span>
+          <span class="mono" id="signalCountBadge" style="font-size:0.72rem; color:var(--text-secondary);">0 Sinyal</span>
+        </div>
+        <div class="card-body">
+          <div class="list-scroll" id="signalsList" style="max-height: 320px;"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toastEl">Tersalin ke clipboard</div>
+
+  <script>
+    // --- Instrument Configuration ---
+    const SYMBOLS = {
+      XAUUSD: { name: "XAU/USD", decimals: 2, basePrice: 2650.0, volatility: 4.2, contractSize: 100, pipValuePerLot: 10 },
+      BTCUSD: { name: "BTC/USD", decimals: 2, basePrice: 94500.0, volatility: 240.0, contractSize: 1, pipValuePerLot: 1 },
+      EURUSD: { name: "EUR/USD", decimals: 5, basePrice: 1.08420, volatility: 0.0012, contractSize: 100000, pipValuePerLot: 10 },
+      GBPUSD: { name: "GBP/USD", decimals: 5, basePrice: 1.27150, volatility: 0.0015, contractSize: 100000, pipValuePerLot: 10 },
+      US30:   { name: "US30",    decimals: 1, basePrice: 43250.0, volatility: 65.0, contractSize: 1, pipValuePerLot: 1 }
+    };
+
+    const TF_SECONDS = {
+      "1m": 60,
+      "5m": 300,
+      "15m": 900,
+      "1h": 3600,
+      "4h": 14400,
+      "1D": 86400
+    };
+
+    const TG_STORAGE_KEY = "ema_pro_tg_config_v1";
+
+    // --- State ---
+    const state = {
+      symbol: "XAUUSD",
+      timeframe: "15m",
+      candles: [],
+      streamTimer: null,
+      isStreaming: false,
+      barWidth: 9,
+      offsetBars: 0,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartOffset: 0,
+      pinchStartDist: null,
+      pinchStartBarWidth: null,
+      mouseX: null,
+      mouseY: null,
+      hoverIndex: null,
+      seenSignalKeys: new Set(),
+      initializedSignals: false,
+      params: {
+        fastLen: 9,
+        slowLen: 21,
+        atrLen: 12,
+        volLen: 88,
+        atrMult: 1.0,
+        pivotLen: 5,
+        zoneWidth: 0.5,
+        maxZones: 4,
+        strongThresh: 60,
+        useVolFilter: true,
+        showLevels: true,
+        showBias: true
+      },
+      tg: {
+        botToken: "",
+        chatId: "",
+        threadId: "",
+        autoSend: false,
+        saveConfig: true
+      },
+      manualEntry: null,
+      manualStop: null,
+      latestSetup: null,
+      lastAlertText: "BUY: EMA 9 crossed above EMA 21 with volume confirmation."
+    };
+
+    // --- DOM Elements ---
+    const canvas = document.getElementById("tvChartCanvas");
+    const ctx = canvas.getContext("2d");
+    const chartContainer = document.getElementById("chartContainer");
+    const toastEl = document.getElementById("toastEl");
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      setTimeout(() => toastEl.classList.remove("show"), 1900);
+    }
+
+    function formatPrice(val) {
+      if (val === null || val === undefined || Number.isNaN(val)) return "-";
+      const cfg = SYMBOLS[state.symbol];
+      return Number(val).toFixed(cfg.decimals);
+    }
+
+    function formatTime(tsSec) {
+      const d = new Date(tsSec * 1000);
+      if (state.timeframe === "1D") {
+        return d.toISOString().slice(0, 10);
+      }
+      const hh = String(d.getUTCHours()).padStart(2, "0");
+      const mm = String(d.getUTCMinutes()).padStart(2, "0");
+      return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${hh}:${mm}`;
+    }
+
+    // --- Telegram Persistence & Sender ---
+    function loadTelegramConfig() {
+      try {
+        const raw = localStorage.getItem(TG_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state.tg.botToken = parsed.botToken || "";
+        state.tg.chatId = parsed.chatId || "";
+        state.tg.threadId = parsed.threadId || "";
+        state.tg.autoSend = Boolean(parsed.autoSend);
+        state.tg.saveConfig = parsed.saveConfig !== false;
+
+        document.getElementById("tgBotTokenInput").value = state.tg.botToken;
+        document.getElementById("tgChatIdInput").value = state.tg.chatId;
+        document.getElementById("tgThreadIdInput").value = state.tg.threadId;
+        document.getElementById("tgAutoSendChk").checked = state.tg.autoSend;
+        document.getElementById("tgSaveConfigChk").checked = state.tg.saveConfig;
+      } catch {
+        // Ignore storage read errors
+      }
+    }
+
+    function saveTelegramConfig() {
+      state.tg.botToken = document.getElementById("tgBotTokenInput").value.trim();
+      state.tg.chatId = document.getElementById("tgChatIdInput").value.trim();
+      state.tg.threadId = document.getElementById("tgThreadIdInput").value.trim();
+      state.tg.autoSend = document.getElementById("tgAutoSendChk").checked;
+      state.tg.saveConfig = document.getElementById("tgSaveConfigChk").checked;
+
+      try {
+        if (state.tg.saveConfig) {
+          localStorage.setItem(TG_STORAGE_KEY, JSON.stringify({
+            botToken: state.tg.botToken,
+            chatId: state.tg.chatId,
+            threadId: state.tg.threadId,
+            autoSend: state.tg.autoSend,
+            saveConfig: true
+          }));
+        } else {
+          localStorage.removeItem(TG_STORAGE_KEY);
+        }
+      } catch {
+        // Ignore storage write errors
+      }
+    }
+
+    function setTgStatus(msg, isError = false) {
+      const box = document.getElementById("tgStatusBox");
+      box.textContent = msg;
+      box.style.color = isError ? "#ff6b77" : "#26c2a5";
+    }
+
+    function buildFormattedSignalMessage(sig, analysis) {
+      const cfg = SYMBOLS[state.symbol];
+      const balance = Math.max(1, parseFloat(document.getElementById("accountBalanceInput").value) || 10000);
+      const riskPct = Math.max(0.01, parseFloat(document.getElementById("riskPctInput").value) || 1.0);
+      const entry = sig ? sig.entry : (parseFloat(document.getElementById("entryPriceInput").value) || cfg.basePrice);
+      const sl = sig ? sig.sl : (parseFloat(document.getElementById("stopPriceInput").value) || (entry - cfg.volatility));
+      const diff = Math.abs(entry - sl);
+      const isBuy = entry >= sl;
+      const tp1 = isBuy ? entry + diff : entry - diff;
+      const tp2 = isBuy ? entry + diff * 2 : entry - diff * 2;
+      const tp3 = isBuy ? entry + diff * 3 : entry - diff * 3;
+      const riskDollar = balance * (riskPct / 100);
+      const lotSize = Math.max(0.01, Math.min(100, Number((riskDollar / Math.max(diff * cfg.contractSize, 1e-9)).toFixed(2))));
+
+      const side = sig ? sig.side : (isBuy ? "BUY" : "SELL");
+      const icon = side === "BUY" ? "🟢" : "🔴";
+      const biasInfo = analysis ? `Bias BUY/SELL: ${analysis.buyBiasPct}% / ${analysis.sellBiasPct}%` : "";
+      const timeLabel = sig ? formatTime(sig.time) : formatTime(state.candles[state.candles.length - 1]?.time || Math.floor(Date.now() / 1000));
+
+      return [
+        `${icon} *${side} SIGNAL — ${cfg.name}* (${state.timeframe})`,
+        `🕒 Time: \`${timeLabel} UTC\``,
+        `🎯 Entry: \`${formatPrice(entry)}\``,
+        `🛑 SL (${state.params.atrMult} ATR): \`${formatPrice(sl)}\``,
+        `✅ TP1 (1:1): \`${formatPrice(tp1)}\``,
+        `✅ TP2 (1:2): \`${formatPrice(tp2)}\``,
+        `✅ TP3 (1:3): \`${formatPrice(tp3)}\``,
+        `📦 Lot (${riskPct}% = $${riskDollar.toFixed(2)}): \`${lotSize.toFixed(2)} Lot\``,
+        biasInfo ? `📊 ${biasInfo}` : null
+      ].filter(Boolean).join("
+");
+    }
+
+    async function sendTelegramText(text) {
+      saveTelegramConfig();
+      const token = state.tg.botToken;
+      const chatId = state.tg.chatId;
+
+      if (!token || !chatId) {
+        setTgStatus("Gagal: Bot Token dan Chat ID wajib diisi.", true);
+        showToast("Isi Bot Token & Chat ID terlebih dahulu");
+        return false;
+      }
+
+      const payload = {
+        chat_id: chatId,
+        text,
+        parse_mode: "Markdown"
+      };
+      if (state.tg.threadId) {
+        const tid = parseInt(state.tg.threadId, 10);
+        if (!Number.isNaN(tid)) payload.message_thread_id = tid;
+      }
+
+      try {
+        setTgStatus("Mengirim pesan ke Telegram Bot API...", false);
+        const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          const errDesc = data.description || `HTTP ${res.status}`;
+          setTgStatus(`Gagal kirim Telegram: ${errDesc}`, true);
+          showToast("Gagal mengirim ke Telegram");
+          return false;
+        }
+        const nowStr = new Date().toLocaleTimeString("id-ID", { hour12: false });
+        setTgStatus(`Terkirim ke Telegram (${nowStr} WIB). Message ID: #${data.result.message_id}`, false);
+        showToast("Sinyal terkirim ke Telegram");
+        return true;
+      } catch (err) {
+        setTgStatus(`Error jaringan/CORS: ${err.message || "Cek koneksi internet"}`, true);
+        showToast("Error koneksi Telegram API");
+        return false;
+      }
+    }
+
+    // --- Data Generation ---
+    function generateInitialCandles(count = 240) {
+      const cfg = SYMBOLS[state.symbol];
+      const stepSec = TF_SECONDS[state.timeframe];
+      const nowSec = Math.floor(Date.now() / 1000);
+      let price = cfg.basePrice;
+      const list = [];
+
+      for (let i = 0; i < count; i++) {
+        const wave = Math.sin(i * 0.13) * cfg.volatility * 1.4 + Math.cos(i * 0.045) * cfg.volatility * 2.1;
+        const noise = (Math.random() - 0.49) * cfg.volatility * 1.35;
+        const open = price;
+        const close = Math.max(cfg.basePrice * 0.5, open + wave * 0.22 + noise);
+        const wickUp = Math.random() * cfg.volatility * 0.85;
+        const wickDn = Math.random() * cfg.volatility * 0.85;
+        const high = Math.max(open, close) + wickUp;
+        const low = Math.max(cfg.basePrice * 0.45, Math.min(open, close) - wickDn);
+        const volSpike = Math.random() > 0.78 ? 1.85 + Math.random() * 1.2 : 0.65 + Math.random() * 0.85;
+        const volume = Math.round(1200 * volSpike);
+        const time = nowSec - (count - 1 - i) * stepSec;
+
+        list.push({
+          time,
+          open: Number(open.toFixed(cfg.decimals)),
+          high: Number(high.toFixed(cfg.decimals)),
+          low: Number(low.toFixed(cfg.decimals)),
+          close: Number(close.toFixed(cfg.decimals)),
+          volume,
+          forced: null
+        });
+        price = close;
+      }
+      return list;
+    }
+
+    function appendNextBar(forcedDirection = null) {
+      const cfg = SYMBOLS[state.symbol];
+      const stepSec = TF_SECONDS[state.timeframe];
+      const last = state.candles[state.candles.length - 1];
+      const nextTime = last ? last.time + stepSec : Math.floor(Date.now() / 1000);
+      const baseOpen = last ? last.close : cfg.basePrice;
+
+      let delta = (Math.random() - 0.495) * cfg.volatility * 1.4;
+      let volume = Math.round((850 + Math.random() * 1400));
+
+      if (forcedDirection === "BUY" || forcedDirection === "SELL") {
+        const { slowEma } = computeIndicators(state.candles);
+        const latestSlow = slowEma[slowEma.length - 1] ?? baseOpen;
+        if (forcedDirection === "BUY") {
+          delta = Math.max(cfg.volatility * 1.35, (latestSlow - baseOpen) + cfg.volatility * 1.2);
+        } else {
+          delta = Math.min(-cfg.volatility * 1.35, (latestSlow - baseOpen) - cfg.volatility * 1.2);
+        }
+        volume = Math.round(2600 + Math.random() * 900);
+      }
+
+      const open = Number(baseOpen.toFixed(cfg.decimals));
+      const close = Number(Math.max(cfg.basePrice * 0.4, open + delta).toFixed(cfg.decimals));
+      const high = Number((Math.max(open, close) + Math.random() * cfg.volatility * 0.75).toFixed(cfg.decimals));
+      const low = Number((Math.max(cfg.basePrice * 0.35, Math.min(open, close) - Math.random() * cfg.volatility * 0.75)).toFixed(cfg.decimals));
+
+      state.candles.push({
+        time: nextTime,
+        open,
+        high,
+        low,
+        close,
+        volume,
+        forced: forcedDirection
+      });
+
+      if (state.candles.length > 600) {
+        state.candles.shift();
+      }
+    }
+
+    // --- Indicator & Supply/Demand Engine (Pine v6 Port) ---
+    function calcEMA(values, period) {
+      const len = Math.max(1, Math.floor(period));
+      const k = 2 / (len + 1);
+      const out = new Array(values.length).fill(null);
+      let ema = values[0];
+      if (ema === undefined) return out;
+      out[0] = ema;
+      for (let i = 1; i < values.length; i++) {
+        ema = values[i] * k + ema * (1 - k);
+        out[i] = ema;
+      }
+      return out;
+    }
+
+    function calcSMA(values, period) {
+      const len = Math.max(1, Math.floor(period));
+      const out = new Array(values.length).fill(null);
+      let sum = 0;
+      for (let i = 0; i < values.length; i++) {
+        sum += values[i];
+        if (i >= len) sum -= values[i - len];
+        if (i >= len - 1) out[i] = sum / len;
+      }
+      return out;
+    }
+
+    function calcATR(candles, period) {
+      const len = Math.max(1, Math.floor(period));
+      const trs = new Array(candles.length).fill(0);
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        if (i === 0) {
+          trs[i] = c.high - c.low;
+        } else {
+          const prevClose = candles[i - 1].close;
+          trs[i] = Math.max(
+            c.high - c.low,
+            Math.abs(c.high - prevClose),
+            Math.abs(c.low - prevClose)
+          );
+        }
+      }
+      const out = new Array(candles.length).fill(null);
+      let rma = trs[0];
+      out[0] = rma;
+      for (let i = 1; i < candles.length; i++) {
+        rma = (rma * (len - 1) + trs[i]) / len;
+        out[i] = rma;
+      }
+      return out;
+    }
+
+    function computeIndicators(candles) {
+      const closes = candles.map(c => c.close);
+      const vols = candles.map(c => c.volume);
+      const fastEma = calcEMA(closes, state.params.fastLen);
+      const slowEma = calcEMA(closes, state.params.slowLen);
+      const atr = calcATR(candles, state.params.atrLen);
+      const volSma = calcSMA(vols, state.params.volLen);
+      return { fastEma, slowEma, atr, volSma };
+    }
+
+    function analyzeStrategy() {
+      const candles = state.candles;
+      const p = state.params;
+      const { fastEma, slowEma, atr, volSma } = computeIndicators(candles);
+
+      const supplyZones = [];
+      const demandZones = [];
+      const signals = [];
+      let latestSetup = null;
+
+      const piv = Math.max(2, Math.floor(p.pivotLen));
+
+      for (let i = 0; i < candles.length; i++) {
+        const c = candles[i];
+        const atrVal = atr[i];
+        const vSma = volSma[i];
+        const volPass = !p.useVolFilter || (vSma !== null && c.volume > vSma);
+
+        for (let s = supplyZones.length - 1; s >= 0; s--) {
+          if (c.close > supplyZones[s].top) {
+            supplyZones.splice(s, 1);
+          }
+        }
+        for (let d = demandZones.length - 1; d >= 0; d--) {
+          if (c.close < demandZones[d].bottom) {
+            demandZones.splice(d, 1);
+          }
+        }
+
+        const pivotIdx = i - piv;
+        if (pivotIdx >= piv && i + piv < candles.length) {
+          const candHigh = candles[pivotIdx].high;
+          let isPivotHigh = true;
+          for (let k = pivotIdx - piv; k <= pivotIdx + piv; k++) {
+            if (k !== pivotIdx && candles[k].high >= candHigh) {
+              isPivotHigh = false;
+              break;
+            }
+          }
+          if (isPivotHigh) {
+            const zAtr = atr[pivotIdx] ?? atrVal ?? (SYMBOLS[state.symbol].volatility);
+            const zVolSma = volSma[pivotIdx];
+            const zVol = candles[pivotIdx].volume;
+            const volRatio = (!zVolSma || zVolSma <= 0) ? 1.0 : zVol / zVolSma;
+            const moveScore = Math.min(Math.max((candHigh - c.close) / Math.max(zAtr * 2.0, 1e-7), 0), 1) * 70;
+            const volScore = (Math.min(volRatio, 2.0) / 2.0) * 30;
+            const strength = Math.round(moveScore + volScore);
+            const top = candHigh;
+            const bottom = candHigh - zAtr * p.zoneWidth;
+            supplyZones.push({
+              type: "SUPPLY",
+              startIndex: pivotIdx,
+              top,
+              bottom,
+              strength,
+              isStrong: strength >= p.strongThresh
+            });
+            while (supplyZones.length > p.maxZones) supplyZones.shift();
+          }
+
+          const candLow = candles[pivotIdx].low;
+          let isPivotLow = true;
+          for (let k = pivotIdx - piv; k <= pivotIdx + piv; k++) {
+            if (k !== pivotIdx && candles[k].low <= candLow) {
+              isPivotLow = false;
+              break;
+            }
+          }
+          if (isPivotLow) {
+            const zAtr = atr[pivotIdx] ?? atrVal ?? (SYMBOLS[state.symbol].volatility);
+            const zVolSma = volSma[pivotIdx];
+            const zVol = candles[pivotIdx].volume;
+            const volRatio = (!zVolSma || zVolSma <= 0) ? 1.0 : zVol / zVolSma;
+            const moveScore = Math.min(Math.max((c.close - candLow) / Math.max(zAtr * 2.0, 1e-7), 0), 1) * 70;
+            const volScore = (Math.min(volRatio, 2.0) / 2.0) * 30;
+            const strength = Math.round(moveScore + volScore);
+            const top = candLow + zAtr * p.zoneWidth;
+            const bottom = candLow;
+            demandZones.push({
+              type: "DEMAND",
+              startIndex: pivotIdx,
+              top,
+              bottom,
+              strength,
+              isStrong: strength >= p.strongThresh
+            });
+            while (demandZones.length > p.maxZones) demandZones.shift();
+          }
+        }
+
+        if (i > 0 && fastEma[i] !== null && slowEma[i] !== null && fastEma[i - 1] !== null && slowEma[i - 1] !== null && atrVal !== null) {
+          const crossUp = fastEma[i - 1] <= slowEma[i - 1] && fastEma[i] > slowEma[i];
+          const crossDn = fastEma[i - 1] >= slowEma[i - 1] && fastEma[i] < slowEma[i];
+
+          if ((crossUp && volPass) || c.forced === "BUY") {
+            const entry = c.close;
+            const risk = atrVal * p.atrMult;
+            const sl = entry - risk;
+            const tp1 = entry + risk;
+            const tp2 = entry + risk * 2;
+            const tp3 = entry + risk * 3;
+            const sig = {
+              key: `${state.symbol}_${state.timeframe}_${c.time}_BUY`,
+              index: i,
+              time: c.time,
+              side: "BUY",
+              entry,
+              sl,
+              tp1,
+              tp2,
+              tp3,
+              volume: c.volume,
+              volSma: vSma
+            };
+            signals.push(sig);
+            latestSetup = sig;
+          } else if ((crossDn && volPass) || c.forced === "SELL") {
+            const entry = c.close;
+            const risk = atrVal * p.atrMult;
+            const sl = entry + risk;
+            const tp1 = entry - risk;
+            const tp2 = entry - risk * 2;
+            const tp3 = entry - risk * 3;
+            const sig = {
+              key: `${state.symbol}_${state.timeframe}_${c.time}_SELL`,
+              index: i,
+              time: c.time,
+              side: "SELL",
+              entry,
+              sl,
+              tp1,
+              tp2,
+              tp3,
+              volume: c.volume,
+              volSma: vSma
+            };
+            signals.push(sig);
+            latestSetup = sig;
+          }
+        }
+      }
+
+      const lastIdx = candles.length - 1;
+      const lastClose = candles[lastIdx]?.close ?? 0;
+      const fLast = fastEma[lastIdx];
+      const sLast = slowEma[lastIdx];
+      const vLast = candles[lastIdx]?.volume ?? 0;
+      const vsLast = volSma[lastIdx];
+
+      const emaBias = (fLast !== null && sLast !== null)
+        ? (fLast > sLast ? 1.0 : fLast < sLast ? 0.0 : 0.5)
+        : 0.5;
+
+      let zoneBias = 0.5;
+      const hasSup = supplyZones.length > 0;
+      const hasDem = demandZones.length > 0;
+      if (hasSup && hasDem) {
+        const supMid = (supplyZones[supplyZones.length - 1].top + supplyZones[supplyZones.length - 1].bottom) * 0.5;
+        const demMid = (demandZones[demandZones.length - 1].top + demandZones[demandZones.length - 1].bottom) * 0.5;
+        const dSup = Math.abs(lastClose - supMid);
+        const dDem = Math.abs(lastClose - demMid);
+        zoneBias = (dSup + dDem) > 0 ? dSup / (dSup + dDem) : 0.5;
+      } else if (hasDem) {
+        const demMid = (demandZones[demandZones.length - 1].top + demandZones[demandZones.length - 1].bottom) * 0.5;
+        zoneBias = lastClose >= demMid ? 0.75 : 0.25;
+      } else if (hasSup) {
+        const supMid = (supplyZones[supplyZones.length - 1].top + supplyZones[supplyZones.length - 1].bottom) * 0.5;
+        zoneBias = lastClose >= supMid ? 0.75 : 0.25;
+      }
+
+      const volConfirmed = vsLast !== null && vLast > vsLast;
+      const volumeBias = volConfirmed ? emaBias : 0.5;
+      const buyBiasPct = Math.round((emaBias * 0.4 + zoneBias * 0.35 + volumeBias * 0.25) * 100);
+      const sellBiasPct = 100 - buyBiasPct;
+
+      return {
+        fastEma,
+        slowEma,
+        atr,
+        volSma,
+        supplyZones,
+        demandZones,
+        signals,
+        latestSetup,
+        buyBiasPct,
+        sellBiasPct
+      };
+    }
+
+    // --- TradingView Style Canvas Renderer ---
+    function renderChart(analysis) {
+      const rect = chartContainer.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const width = Math.max(320, Math.floor(rect.width));
+      const height = Math.max(260, Math.floor(rect.height));
+
+      if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      const priceScaleWidth = 72;
+      const timeScaleHeight = 24;
+      const volPanelHeight = Math.min(92, Math.floor(height * 0.18));
+      const plotLeft = 0;
+      const plotRight = width - priceScaleWidth;
+      const plotTop = 0;
+      const plotBottom = height - timeScaleHeight;
+      const priceBottom = plotBottom - volPanelHeight;
+      const priceTop = plotTop + 14;
+      const priceHeight = Math.max(40, priceBottom - priceTop);
+
+      ctx.fillStyle = "#131722";
+      ctx.fillRect(0, 0, width, height);
+
+      const totalBars = state.candles.length;
+      if (totalBars === 0) {
+        ctx.restore();
+        return;
+      }
+
+      const stepX = Math.max(5, state.barWidth + 3);
+      const visibleCount = Math.max(12, Math.floor((plotRight - 24) / stepX));
+      const maxOffset = Math.max(0, totalBars - 5);
+      state.offsetBars = Math.min(Math.max(0, state.offsetBars), maxOffset);
+
+      const endIndex = Math.min(totalBars - 1, Math.max(0, totalBars - 1 - state.offsetBars));
+      const startIndex = Math.max(0, endIndex - visibleCount + 1);
+
+      let minP = Infinity;
+      let maxP = -Infinity;
+      let maxVol = 1;
+
+      for (let i = startIndex; i <= endIndex; i++) {
+        const c = state.candles[i];
+        if (c.low < minP) minP = c.low;
+        if (c.high > maxP) maxP = c.high;
+        if (c.volume > maxVol) maxVol = c.volume;
+      }
+
+      if (state.params.showLevels && analysis.latestSetup) {
+        const s = analysis.latestSetup;
+        minP = Math.min(minP, s.sl, s.tp1, s.tp2, s.tp3);
+        maxP = Math.max(maxP, s.sl, s.tp1, s.tp2, s.tp3);
+      }
+
+      if (!Number.isFinite(minP) || !Number.isFinite(maxP) || minP === maxP) {
+        minP = 99;
+        maxP = 101;
+      }
+
+      const pad = (maxP - minP) * 0.08;
+      minP -= pad;
+      maxP += pad;
+
+      const xFromIndex = (idx) => {
+        const posFromRight = endIndex - idx;
+        return plotRight - 28 - posFromRight * stepX;
+      };
+
+      const yFromPrice = (p) => {
+        return priceTop + ((maxP - p) / (maxP - minP)) * priceHeight;
+      };
+
+      const priceFromY = (y) => {
+        const clamped = Math.min(priceBottom, Math.max(priceTop, y));
+        return maxP - ((clamped - priceTop) / priceHeight) * (maxP - minP);
+      };
+
+      const indexFromX = (x) => {
+        const rel = (plotRight - 28 - x) / stepX;
+        const idx = Math.round(endIndex - rel);
+        return Math.min(totalBars - 1, Math.max(0, idx));
+      };
+
+      ctx.strokeStyle = "#1e222d";
+      ctx.lineWidth = 1;
+      ctx.font = "11px 'JetBrains Mono', monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+
+      const tickCount = 7;
+      for (let t = 0; t <= tickCount; t++) {
+        const ratio = t / tickCount;
+        const pVal = maxP - ratio * (maxP - minP);
+        const yPos = yFromPrice(pVal);
+
+        ctx.beginPath();
+        ctx.moveTo(plotLeft, Math.round(yPos) + 0.5);
+        ctx.lineTo(plotRight, Math.round(yPos) + 0.5);
+        ctx.stroke();
+
+        ctx.fillStyle = "#868993";
+        ctx.fillText(formatPrice(pVal), plotRight + 8, yPos);
+      }
+
+      ctx.strokeStyle = "#2a2e39";
+      ctx.beginPath();
+      ctx.moveTo(plotLeft, priceBottom + 0.5);
+      ctx.lineTo(width, priceBottom + 0.5);
+      ctx.moveTo(plotLeft, plotBottom + 0.5);
+      ctx.lineTo(width, plotBottom + 0.5);
+      ctx.moveTo(plotRight + 0.5, plotTop);
+      ctx.lineTo(plotRight + 0.5, height);
+      ctx.stroke();
+
+      const drawZone = (z, isSupply) => {
+        const x1 = Math.max(plotLeft, xFromIndex(z.startIndex));
+        const x2 = plotRight;
+        if (x2 <= x1) return;
+        const yTop = yFromPrice(z.top);
+        const yBot = yFromPrice(z.bottom);
+        const h = Math.max(2, yBot - yTop);
+        const baseRgb = isSupply ? "242, 54, 69" : "8, 153, 129";
+        const alpha = z.isStrong ? 0.22 : 0.11;
+
+        ctx.fillStyle = `rgba(${baseRgb}, ${alpha})`;
+        ctx.fillRect(x1, yTop, x2 - x1, h);
+
+        ctx.strokeStyle = `rgba(${baseRgb}, ${z.isStrong ? 0.75 : 0.4})`;
+        ctx.lineWidth = z.isStrong ? 1.2 : 0.8;
+        ctx.strokeRect(x1, yTop, x2 - x1, h);
+
+        const tag = `${z.isStrong ? "STRONG " : ""}${z.type} | ${z.strength}%`;
+        ctx.font = "600 10px 'Inter', sans-serif";
+        const tw = ctx.measureText(tag).width + 10;
+        const labelY = isSupply ? Math.max(priceTop + 2, yTop - 16) : Math.min(priceBottom - 16, yBot + 2);
+        ctx.fillStyle = `rgba(${baseRgb}, ${z.isStrong ? 0.9 : 0.65})`;
+        ctx.fillRect(x1, labelY, tw, 15);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(tag, x1 + 5, labelY + 7.5);
+      };
+
+      analysis.supplyZones.forEach(z => drawZone(z, true));
+      analysis.demandZones.forEach(z => drawZone(z, false));
+
+      for (let i = startIndex; i <= endIndex; i++) {
+        const c = state.candles[i];
+        const cx = xFromIndex(i);
+        const isBull = c.close >= c.open;
+        const barH = Math.max(1, (c.volume / maxVol) * (volPanelHeight - 10));
+        const vBarW = Math.max(2, state.barWidth * 0.72);
+        ctx.fillStyle = isBull ? "rgba(8, 153, 129, 0.35)" : "rgba(242, 54, 69, 0.35)";
+        ctx.fillRect(cx - vBarW / 2, plotBottom - barH, vBarW, barH);
+      }
+
+      ctx.font = "11px 'JetBrains Mono', monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const timeStep = Math.max(1, Math.floor(visibleCount / 6));
+
+      for (let i = startIndex; i <= endIndex; i++) {
+        const c = state.candles[i];
+        const cx = xFromIndex(i);
+        const isBull = c.close >= c.open;
+        const color = isBull ? "#089981" : "#f23645";
+
+        const yHigh = yFromPrice(c.high);
+        const yLow = yFromPrice(c.low);
+        const yOpen = yFromPrice(c.open);
+        const yClose = yFromPrice(c.close);
+
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(Math.round(cx) + 0.5, yHigh);
+        ctx.lineTo(Math.round(cx) + 0.5, yLow);
+        ctx.stroke();
+
+        const bodyTop = Math.min(yOpen, yClose);
+        const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+        const bodyW = Math.max(3, state.barWidth);
+        ctx.fillStyle = color;
+        ctx.fillRect(cx - bodyW / 2, bodyTop, bodyW, bodyH);
+
+        if ((i - startIndex) % timeStep === 0) {
+          ctx.fillStyle = "#868993";
+          ctx.fillText(formatTime(c.time), cx, plotBottom + timeScaleHeight / 2 + 1);
+        }
+      }
+
+      const drawEmaLine = (arr, stroke) => {
+        ctx.strokeStyle = stroke;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        let started = false;
+        for (let i = startIndex; i <= endIndex; i++) {
+          const val = arr[i];
+          if (val === null) continue;
+          const x = xFromIndex(i);
+          const y = yFromPrice(val);
+          if (!started) {
+            ctx.moveTo(x, y);
+            started = true;
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+      };
+
+      drawEmaLine(analysis.fastEma, "#089981");
+      drawEmaLine(analysis.slowEma, "#f23645");
+
+      analysis.signals.forEach(sig => {
+        if (sig.index < startIndex || sig.index > endIndex) return;
+        const c = state.candles[sig.index];
+        const x = xFromIndex(sig.index);
+        const isBuy = sig.side === "BUY";
+        const y = isBuy ? yFromPrice(c.low) + 14 : yFromPrice(c.high) - 14;
+        const bg = isBuy ? "#089981" : "#f23645";
+
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(x - 16, y - 8, 32, 16, 3);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "700 9.5px 'Inter', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(sig.side, x, y + 0.5);
+      });
+
+      if (state.params.showLevels && analysis.latestSetup) {
+        const s = analysis.latestSetup;
+        const startX = Math.max(plotLeft, xFromIndex(s.index));
+        const targetColor = s.side === "BUY" ? "#089981" : "#f23645";
+
+        const levelDefs = [
+          { price: s.entry, label: `ENTRY ${formatPrice(s.entry)}`, color: "#9598a1", dash: [] },
+          { price: s.sl,    label: `SL · ${state.params.atrMult} ATR ${formatPrice(s.sl)}`, color: "#5b9cf6", dash: [5, 4] },
+          { price: s.tp1,   label: `TP1 (1:1) ${formatPrice(s.tp1)}`, color: targetColor, dash: [2, 3] },
+          { price: s.tp2,   label: `TP2 (1:2) ${formatPrice(s.tp2)}`, color: targetColor, dash: [2, 3] },
+          { price: s.tp3,   label: `TP3 (1:3) ${formatPrice(s.tp3)}`, color: targetColor, dash: [2, 3] }
+        ];
+
+        levelDefs.forEach(lvl => {
+          const ly = yFromPrice(lvl.price);
+          if (ly < priceTop || ly > priceBottom) return;
+          ctx.save();
+          ctx.strokeStyle = lvl.color;
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash(lvl.dash);
+          ctx.beginPath();
+          ctx.moveTo(startX, ly);
+          ctx.lineTo(plotRight, ly);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.font = "600 10px 'JetBrains Mono', monospace";
+          const lw = ctx.measureText(lvl.label).width + 10;
+          const lx = Math.max(plotLeft + 6, plotRight - lw - 6);
+          ctx.fillStyle = lvl.color;
+          ctx.fillRect(lx, ly - 8, lw, 16);
+          ctx.fillStyle = "#ffffff";
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(lvl.label, lx + 5, ly + 0.5);
+        });
+      }
+
+      const lastCandle = state.candles[totalBars - 1];
+      const lastY = yFromPrice(lastCandle.close);
+      const lastBull = lastCandle.close >= lastCandle.open;
+      ctx.fillStyle = lastBull ? "#089981" : "#f23645";
+      ctx.fillRect(plotRight, Math.max(priceTop, Math.min(priceBottom - 9, lastY - 9)), priceScaleWidth, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "700 10.5px 'JetBrains Mono', monospace";
+      ctx.textAlign = "left";
+      ctx.textBaseline = "middle";
+      ctx.fillText(formatPrice(lastCandle.close), plotRight + 6, Math.max(priceTop + 9, Math.min(priceBottom, lastY)));
+
+      if (state.mouseX !== null && state.mouseY !== null && state.mouseX >= plotLeft && state.mouseX <= plotRight && state.mouseY >= plotTop && state.mouseY <= plotBottom) {
+        const idx = indexFromX(state.mouseX);
+        const snapX = xFromIndex(idx);
+        const hoverPrice = priceFromY(state.mouseY);
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(149, 152, 161, 0.55)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([4, 4]);
+
+        ctx.beginPath();
+        ctx.moveTo(snapX, plotTop);
+        ctx.lineTo(snapX, plotBottom);
+        ctx.moveTo(plotLeft, state.mouseY);
+        ctx.lineTo(plotRight, state.mouseY);
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = "#2a2e39";
+        ctx.fillRect(plotRight, state.mouseY - 9, priceScaleWidth, 18);
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(formatPrice(hoverPrice), plotRight + 6, state.mouseY);
+
+        const tLabel = formatTime(state.candles[idx].time);
+        ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+        const tw = ctx.measureText(tLabel).width + 12;
+        ctx.fillStyle = "#2a2e39";
+        ctx.fillRect(snapX - tw / 2, plotBottom, tw, timeScaleHeight);
+        ctx.fillStyle = "#ffffff";
+        ctx.textAlign = "center";
+        ctx.fillText(tLabel, snapX, plotBottom + timeScaleHeight / 2 + 1);
+      }
+
+      ctx.restore();
+    }
+
+    // --- UI Synchronization ---
+    function syncUI(analysis) {
+      const cfg = SYMBOLS[state.symbol];
+      const lastIdx = state.candles.length - 1;
+      const idx = (state.hoverIndex !== null && state.candles[state.hoverIndex])
+        ? state.hoverIndex
+        : lastIdx;
+
+      const c = state.candles[idx];
+      document.getElementById("legendSymbol").textContent = `${cfg.name} · ${state.timeframe}`;
+      document.getElementById("legO").textContent = formatPrice(c.open);
+      document.getElementById("legH").textContent = formatPrice(c.high);
+      document.getElementById("legL").textContent = formatPrice(c.low);
+      document.getElementById("legC").textContent = formatPrice(c.close);
+      document.getElementById("legFast").textContent = formatPrice(analysis.fastEma[idx]);
+      document.getElementById("legSlow").textContent = formatPrice(analysis.slowEma[idx]);
+      document.getElementById("legAtr").textContent = formatPrice(analysis.atr[idx]);
+      document.getElementById("legVol").textContent = c.volume.toLocaleString();
+      document.getElementById("legVolSma").textContent = analysis.volSma[idx] ? Math.round(analysis.volSma[idx]).toLocaleString() : "-";
+
+      const biasEl = document.getElementById("biasPanel");
+      biasEl.style.display = state.params.showBias ? "block" : "none";
+      document.getElementById("biasBuyVal").textContent = `${analysis.buyBiasPct}%`;
+      document.getElementById("biasSellVal").textContent = `${analysis.sellBiasPct}%`;
+
+      const allZones = [
+        ...analysis.supplyZones.map(z => ({ ...z, sideClass: "supply" })),
+        ...analysis.demandZones.map(z => ({ ...z, sideClass: "demand" }))
+      ];
+      document.getElementById("zoneCountBadge").textContent = `${allZones.length} Zona`;
+      const zonesListEl = document.getElementById("zonesList");
+      if (allZones.length === 0) {
+        zonesListEl.innerHTML = `<div style="color:var(--text-muted); font-size:0.76rem;">Belum ada zona Supply/Demand aktif pada rentang bar saat ini.</div>`;
+      } else {
+        zonesListEl.innerHTML = allZones.map(z => `
+          <div class="signal-item">
+            <div class="signal-top">
+              <span class="badge ${z.sideClass}">${z.isStrong ? "STRONG " : ""}${z.type}</span>
+              <span class="mono" style="font-weight:700;">Skor: ${z.strength}%</span>
+            </div>
+            <div class="levels-grid">
+              <span>Top: <strong>${formatPrice(z.top)}</strong></span>
+              <span>Bot: <strong>${formatPrice(z.bottom)}</strong></span>
+              <span>Bar #: <strong>${z.startIndex}</strong></span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const revSignals = [...analysis.signals].reverse();
+      document.getElementById("signalCountBadge").textContent = `${analysis.signals.length} Sinyal`;
+      const signalsListEl = document.getElementById("signalsList");
+      if (revSignals.length === 0) {
+        signalsListEl.innerHTML = `<div style="color:var(--text-muted); font-size:0.76rem;">Belum ada sinyal EMA Crossover yang lolos filter. Coba klik <strong>Force Buy</strong>, <strong>Force Sell</strong>, atau <strong>+1 Bar</strong>.</div>`;
+      } else {
+        signalsListEl.innerHTML = revSignals.map(s => `
+          <div class="signal-item">
+            <div class="signal-top">
+              <span class="badge ${s.side.toLowerCase()}">${s.side} CROSS</span>
+              <span class="mono" style="color:var(--text-secondary);">${formatTime(s.time)}</span>
+            </div>
+            <div class="levels-grid">
+              <span>Entry: <strong>${formatPrice(s.entry)}</strong></span>
+              <span>SL: <strong>${formatPrice(s.sl)}</strong></span>
+              <span>TP1: <strong>${formatPrice(s.tp1)}</strong></span>
+              <span>TP2: <strong>${formatPrice(s.tp2)}</strong></span>
+              <span>TP3: <strong>${formatPrice(s.tp3)}</strong></span>
+              <span>Vol: <strong>${s.volume.toLocaleString()}</strong></span>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      // Track newly emerged signals for auto-telegram
+      const currentKeys = new Set(analysis.signals.map(s => s.key));
+      if (!state.initializedSignals) {
+        state.seenSignalKeys = currentKeys;
+        state.initializedSignals = true;
+      } else {
+        const brandNew = analysis.signals.filter(s => !state.seenSignalKeys.has(s.key));
+        brandNew.forEach(s => state.seenSignalKeys.add(s.key));
+        if (brandNew.length > 0 && document.getElementById("tgAutoSendChk").checked) {
+          const newestSig = brandNew[brandNew.length - 1];
+          const msg = buildFormattedSignalMessage(newestSig, analysis);
+          sendTelegramText(msg);
+        }
+      }
+
+      if (analysis.latestSetup && (state.manualEntry === null || state.manualStop === null)) {
+        state.latestSetup = analysis.latestSetup;
+        document.getElementById("entryPriceInput").value = formatPrice(analysis.latestSetup.entry);
+        document.getElementById("stopPriceInput").value = formatPrice(analysis.latestSetup.sl);
+      } else if (!analysis.latestSetup && state.manualEntry === null) {
+        const fallbackRisk = (analysis.atr[lastIdx] || cfg.volatility) * state.params.atrMult;
+        document.getElementById("entryPriceInput").value = formatPrice(c.close);
+        document.getElementById("stopPriceInput").value = formatPrice(c.close - fallbackRisk);
+      }
+
+      updateCalculator();
+    }
+
+    function updateCalculator() {
+      const cfg = SYMBOLS[state.symbol];
+      const balance = Math.max(1, parseFloat(document.getElementById("accountBalanceInput").value) || 10000);
+      const riskPct = Math.max(0.01, parseFloat(document.getElementById("riskPctInput").value) || 1.0);
+      const entry = parseFloat(document.getElementById("entryPriceInput").value) || cfg.basePrice;
+      const sl = parseFloat(document.getElementById("stopPriceInput").value) || (entry - cfg.volatility);
+
+      const riskDollar = balance * (riskPct / 100);
+      const diff = Math.abs(entry - sl);
+      const isBuy = entry >= sl;
+
+      const tp1 = isBuy ? entry + diff : entry - diff;
+      const tp2 = isBuy ? entry + diff * 2 : entry - diff * 2;
+      const tp3 = isBuy ? entry + diff * 3 : entry - diff * 3;
+
+      const denom = Math.max(diff * cfg.contractSize, 1e-9);
+      const rawLots = riskDollar / denom;
+      const lotSize = Math.max(0.01, Math.min(100, Number(rawLots.toFixed(2))));
+
+      document.getElementById("calcDirection").textContent = isBuy ? "LONG / BUY" : "SHORT / SELL";
+      document.getElementById("calcDirection").className = `val mono ${isBuy ? "text-bull" : "text-bear"}`;
+      document.getElementById("calcRiskDist").textContent = formatPrice(diff);
+      document.getElementById("calcRiskDollar").textContent = `-$${riskDollar.toFixed(2)}`;
+      document.getElementById("calcLotSize").textContent = `${lotSize.toFixed(2)} Lot`;
+      document.getElementById("calcTp1").textContent = formatPrice(tp1);
+      document.getElementById("calcTp2").textContent = formatPrice(tp2);
+      document.getElementById("calcTp3").textContent = formatPrice(tp3);
+
+      const sideLabel = isBuy ? "BUY" : "SELL";
+      state.lastAlertText = `${sideLabel} ${cfg.name} (${state.timeframe}) | Entry: ${formatPrice(entry)} | SL: ${formatPrice(sl)} | TP1: ${formatPrice(tp1)} | TP2: ${formatPrice(tp2)} | TP3: ${formatPrice(tp3)} | Lot: ${lotSize.toFixed(2)}`;
+      document.getElementById("alertMessagePreview").textContent = state.lastAlertText;
+    }
+
+    function refreshAll() {
+      const analysis = analyzeStrategy();
+      renderChart(analysis);
+      syncUI(analysis);
+    }
+
+    // --- Event Bindings ---
+    document.getElementById("symbolSelect").addEventListener("change", (e) => {
+      state.symbol = e.target.value;
+      state.manualEntry = null;
+      state.manualStop = null;
+      state.offsetBars = 0;
+      state.initializedSignals = false;
+      state.candles = generateInitialCandles(240);
+      refreshAll();
+    });
+
+    document.querySelectorAll("#timeframePills .tf-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll("#timeframePills .tf-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.timeframe = btn.dataset.tf;
+        state.manualEntry = null;
+        state.manualStop = null;
+        state.offsetBars = 0;
+        state.initializedSignals = false;
+        state.candles = generateInitialCandles(240);
+        refreshAll();
+      });
+    });
+
+    document.getElementById("stepBarBtn").addEventListener("click", () => {
+      appendNextBar(null);
+      refreshAll();
+    });
+
+    document.getElementById("forceBuyBtn").addEventListener("click", () => {
+      appendNextBar("BUY");
+      state.manualEntry = null;
+      state.manualStop = null;
+      refreshAll();
+      showToast("Sinyal BUY dipicu pada candle baru");
+    });
+
+    document.getElementById("forceSellBtn").addEventListener("click", () => {
+      appendNextBar("SELL");
+      state.manualEntry = null;
+      state.manualStop = null;
+      refreshAll();
+      showToast("Sinyal SELL dipicu pada candle baru");
+    });
+
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      state.manualEntry = null;
+      state.manualStop = null;
+      state.offsetBars = 0;
+      state.initializedSignals = false;
+      state.candles = generateInitialCandles(240);
+      refreshAll();
+      showToast("Data chart direset");
+    });
+
+    document.getElementById("toggleStreamBtn").addEventListener("click", () => {
+      state.isStreaming = !state.isStreaming;
+      const dot = document.getElementById("streamDot");
+      const txt = document.getElementById("streamStatusText");
+      const btn = document.getElementById("toggleStreamBtn");
+      if (state.isStreaming) {
+        dot.classList.add("live");
+        txt.textContent = "Stream: LIVE";
+        btn.textContent = "Stop Stream";
+        state.streamTimer = setInterval(() => {
+          appendNextBar(null);
+          refreshAll();
+        }, 1200);
+      } else {
+        dot.classList.remove("live");
+        txt.textContent = "Stream: OFF";
+        btn.textContent = "Auto Stream";
+        clearInterval(state.streamTimer);
+        state.streamTimer = null;
+      }
+    });
+
+    // Zoom & Pan Controls (Mouse + Touch)
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      state.barWidth = Math.min(28, state.barWidth + 2);
+      refreshAll();
+    });
+
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      state.barWidth = Math.max(3, state.barWidth - 2);
+      refreshAll();
+    });
+
+    document.getElementById("fitViewBtn").addEventListener("click", () => {
+      state.offsetBars = 0;
+      state.barWidth = 9;
+      refreshAll();
+    });
+
+    canvas.addEventListener("dblclick", () => {
+      state.offsetBars = 0;
+      refreshAll();
+    });
+
+    canvas.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      if (e.deltaY < 0) {
+        state.barWidth = Math.min(28, state.barWidth + 1.5);
+      } else {
+        state.barWidth = Math.max(3, state.barWidth - 1.5);
+      }
+      refreshAll();
+    }, { passive: false });
+
+    canvas.addEventListener("mousedown", (e) => {
+      state.isDragging = true;
+      state.dragStartX = e.clientX;
+      state.dragStartOffset = state.offsetBars;
+    });
+
+    canvas.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        state.isDragging = true;
+        state.dragStartX = e.touches[0].clientX;
+        state.dragStartOffset = state.offsetBars;
+      } else if (e.touches.length === 2) {
+        state.isDragging = false;
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        state.pinchStartDist = Math.hypot(dx, dy);
+        state.pinchStartBarWidth = state.barWidth;
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 1 && state.isDragging) {
+        const stepX = Math.max(5, state.barWidth + 3);
+        const dx = e.touches[0].clientX - state.dragStartX;
+        state.offsetBars = Math.max(0, state.dragStartOffset + Math.round(dx / stepX));
+        refreshAll();
+      } else if (e.touches.length === 2 && state.pinchStartDist) {
+        const dx = e.touches[0].clientX - e.touches[1].clientX;
+        const dy = e.touches[0].clientY - e.touches[1].clientY;
+        const dist = Math.hypot(dx, dy);
+        const scale = dist / state.pinchStartDist;
+        state.barWidth = Math.max(3, Math.min(28, Number((state.pinchStartBarWidth * scale).toFixed(1))));
+        refreshAll();
+      }
+    }, { passive: true });
+
+    canvas.addEventListener("touchend", () => {
+      state.isDragging = false;
+      state.pinchStartDist = null;
+    });
+
+    window.addEventListener("mousemove", (e) => {
+      const rect = canvas.getBoundingClientRect();
+      state.mouseX = e.clientX - rect.left;
+      state.mouseY = e.clientY - rect.top;
+
+      if (state.isDragging) {
+        const stepX = Math.max(5, state.barWidth + 3);
+        const dx = e.clientX - state.dragStartX;
+        const deltaBars = Math.round(dx / stepX);
+        state.offsetBars = Math.max(0, state.dragStartOffset + deltaBars);
+        refreshAll();
+      } else if (state.mouseX >= 0 && state.mouseX <= rect.width && state.mouseY >= 0 && state.mouseY <= rect.height) {
+        const plotRight = rect.width - 72;
+        const stepX = Math.max(5, state.barWidth + 3);
+        const endIndex = Math.min(state.candles.length - 1, Math.max(0, state.candles.length - 1 - state.offsetBars));
+        const rel = (plotRight - 28 - state.mouseX) / stepX;
+        const idx = Math.round(endIndex - rel);
+        state.hoverIndex = (idx >= 0 && idx < state.candles.length) ? idx : null;
+        const analysis = analyzeStrategy();
+        renderChart(analysis);
+        syncUI(analysis);
+      }
+    });
+
+    canvas.addEventListener("mouseleave", () => {
+      state.mouseX = null;
+      state.mouseY = null;
+      state.hoverIndex = null;
+      refreshAll();
+    });
+
+    window.addEventListener("mouseup", () => {
+      state.isDragging = false;
+    });
+
+    // Parameter inputs
+    const paramBindings = [
+      ["fastLenInput", "fastLen", "int", 1],
+      ["slowLenInput", "slowLen", "int", 1],
+      ["atrLenInput", "atrLen", "int", 1],
+      ["volLenInput", "volLen", "int", 1],
+      ["atrMultInput", "atrMult", "float", 0.1],
+      ["pivotLenInput", "pivotLen", "int", 2],
+      ["zoneWidthInput", "zoneWidth", "float", 0.1],
+      ["maxZonesInput", "maxZones", "int", 1],
+      ["strongThreshInput", "strongThresh", "float", 0]
+    ];
+
+    paramBindings.forEach(([elId, key, type, minVal]) => {
+      document.getElementById(elId).addEventListener("input", (e) => {
+        const raw = type === "int" ? parseInt(e.target.value, 10) : parseFloat(e.target.value);
+        if (!Number.isNaN(raw)) {
+          state.params[key] = Math.max(minVal, raw);
+          state.manualEntry = null;
+          state.manualStop = null;
+          refreshAll();
+        }
+      });
+    });
+
+    document.getElementById("useVolFilterChk").addEventListener("change", (e) => {
+      state.params.useVolFilter = e.target.checked;
+      refreshAll();
+    });
+
+    document.getElementById("showLevelsChk").addEventListener("change", (e) => {
+      state.params.showLevels = e.target.checked;
+      refreshAll();
+    });
+
+    document.getElementById("showBiasChk").addEventListener("change", (e) => {
+      state.params.showBias = e.target.checked;
+      refreshAll();
+    });
+
+    document.getElementById("resetParamsBtn").addEventListener("click", () => {
+      state.params = {
+        fastLen: 9,
+        slowLen: 21,
+        atrLen: 12,
+        volLen: 88,
+        atrMult: 1.0,
+        pivotLen: 5,
+        zoneWidth: 0.5,
+        maxZones: 4,
+        strongThresh: 60,
+        useVolFilter: true,
+        showLevels: true,
+        showBias: true
+      };
+      document.getElementById("fastLenInput").value = 9;
+      document.getElementById("slowLenInput").value = 21;
+      document.getElementById("atrLenInput").value = 12;
+      document.getElementById("volLenInput").value = 88;
+      document.getElementById("atrMultInput").value = 1.0;
+      document.getElementById("pivotLenInput").value = 5;
+      document.getElementById("zoneWidthInput").value = 0.5;
+      document.getElementById("maxZonesInput").value = 4;
+      document.getElementById("strongThreshInput").value = 60;
+      document.getElementById("useVolFilterChk").checked = true;
+      document.getElementById("showLevelsChk").checked = true;
+      document.getElementById("showBiasChk").checked = true;
+      state.manualEntry = null;
+      state.manualStop = null;
+      refreshAll();
+      showToast("Parameter dikembalikan ke default");
+    });
+
+    // Calculator bindings
+    ["accountBalanceInput", "riskPctInput"].forEach(id => {
+      document.getElementById(id).addEventListener("input", updateCalculator);
+    });
+
+    document.getElementById("entryPriceInput").addEventListener("input", (e) => {
+      state.manualEntry = parseFloat(e.target.value) || null;
+      updateCalculator();
+    });
+
+    document.getElementById("stopPriceInput").addEventListener("input", (e) => {
+      state.manualStop = parseFloat(e.target.value) || null;
+      updateCalculator();
+    });
+
+    document.getElementById("syncLatestSetupBtn").addEventListener("click", () => {
+      state.manualEntry = null;
+      state.manualStop = null;
+      refreshAll();
+      showToast("Kalkulator disinkronkan ke setup terakhir");
+    });
+
+    document.getElementById("copyAlertBtn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(state.lastAlertText);
+        showToast("Format alert disalin ke clipboard");
+      } catch {
+        showToast("Gagal menyalin otomatis, salin manual dari kotak alert");
+      }
+    });
+
+    // Telegram bindings
+    ["tgBotTokenInput", "tgChatIdInput", "tgThreadIdInput", "tgAutoSendChk", "tgSaveConfigChk"].forEach(id => {
+      document.getElementById(id).addEventListener("change", saveTelegramConfig);
+    });
+
+    document.getElementById("testTelegramBtn").addEventListener("click", async () => {
+      const cfg = SYMBOLS[state.symbol];
+      const msg = `🤖 *Koneksi Bot Aktif*
+Terminal: EMA Cross + Supply Demand Strength Pro
+Pair: *${cfg.name}* (${state.timeframe})`;
+      await sendTelegramText(msg);
+    });
+
+    document.getElementById("sendTelegramBtn").addEventListener("click", async () => {
+      const analysis = analyzeStrategy();
+      const msg = buildFormattedSignalMessage(analysis.latestSetup, analysis);
+      await sendTelegramText(msg);
+    });
+
+    window.addEventListener("resize", () => {
+      const analysis = analyzeStrategy();
+      renderChart(analysis);
+    });
+
+    // --- Initial Boot ---
+    loadTelegramConfig();
+    state.candles = generateInitialCandles(240);
+    refreshAll();
+  </script>
+</body>
+</html>
